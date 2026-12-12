@@ -36,6 +36,7 @@
 
 /* Do *not* use outside of drm_print.[ch]! */
 extern unsigned int __drm_debug;
+#define drm_debug __drm_debug
 
 /**
  * DOC: print

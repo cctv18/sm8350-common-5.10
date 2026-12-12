@@ -389,6 +389,8 @@ struct drm_display_mode {
 	 */
 	enum hdmi_picture_aspect picture_aspect_ratio;
 
+	/* Qualcomm vendor flag bits. */
+	int private_flags;
 };
 
 /**
