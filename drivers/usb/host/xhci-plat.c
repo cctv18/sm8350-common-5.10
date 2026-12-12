@@ -261,6 +261,18 @@ static int xhci_plat_probe(struct platform_device *pdev)
 	if (!sysdev)
 		sysdev = &pdev->dev;
 
+	/*
+	 * If the platform device sits below a DMA-capable parent (for example
+	 * dwc3@a800000 under ssusb@a800000, which owns the SMMU stream
+	 * mapping), program the controller with that parent's DMA ops.
+	 * Otherwise the controller emits physical addresses that the SMMU
+	 * cannot translate and the host controller dies with a Host System
+	 * Error on its first transfer.
+	 */
+	if (sysdev->parent && sysdev->parent->of_node &&
+	    device_property_read_bool(sysdev, "linux,sysdev_is_parent"))
+		sysdev = sysdev->parent;
+
 	/* Try to set 64-bit DMA first */
 	if (WARN_ON(!sysdev->dma_mask))
 		/* Platform did not initialize dma_mask */
