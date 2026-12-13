@@ -421,6 +421,21 @@ static int xhci_plat_probe(struct platform_device *pdev)
 	if (ret)
 		goto dealloc_usb2_hcd;
 
+	if (device_property_read_bool(&pdev->dev, "usb2-only")) {
+		unsigned int i;
+
+		for (i = 0; i < xhci->usb3_rhub.num_ports; i++) {
+			struct xhci_port *port = xhci->usb3_rhub.ports[i];
+			u32 temp;
+
+			temp = readl(port->addr);
+			temp = xhci_port_state_to_neutral(temp);
+			temp |= PORT_CSC | PORT_PEC | PORT_WRC | PORT_OCC |
+				PORT_RC | PORT_PLC | PORT_CEC;
+			writel(temp | PORT_PE, port->addr);
+		}
+	}
+
 	device_enable_async_suspend(&pdev->dev);
 	pm_runtime_put_noidle(&pdev->dev);
 
