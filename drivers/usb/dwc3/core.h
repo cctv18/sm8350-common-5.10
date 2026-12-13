@@ -36,6 +36,8 @@
 
 #define DWC3_MSG_MAX	500
 
+struct regulator;
+
 /* Global constants */
 #define DWC3_PULL_UP_TIMEOUT	500	/* ms */
 #define DWC3_BOUNCE_SIZE	1024	/* size of a superspeed bulk */
@@ -1146,6 +1148,8 @@ struct dwc3 {
 
 	struct usb_phy		*usb2_phy;
 	struct usb_phy		*usb3_phy;
+
+	struct regulator	*vbus_reg;
 
 	struct phy		*usb2_generic_phy;
 	struct phy		*usb3_generic_phy;

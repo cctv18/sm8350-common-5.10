@@ -26,6 +26,7 @@
 #include <linux/acpi.h>
 #include <linux/pinctrl/consumer.h>
 #include <linux/reset.h>
+#include <linux/regulator/consumer.h>
 
 #include <linux/usb/ch9.h>
 #include <linux/usb/gadget.h>
@@ -181,6 +182,12 @@ static void __dwc3_set_mode(struct work_struct *work)
 		break;
 	}
 
+	if (dwc->vbus_reg && desired_dr_role != DWC3_GCTL_PRTCAP_HOST) {
+		ret = regulator_disable(dwc->vbus_reg);
+		if (ret)
+			dev_warn(dwc->dev, "failed to disable vbus: %d\n", ret);
+	}
+
 	/*
 	 * When current_dr_role is not set, there's no role switching.
 	 * Only perform GCTL.CoreSoftReset when there's DRD role switching.
@@ -213,6 +220,12 @@ static void __dwc3_set_mode(struct work_struct *work)
 
 	switch (desired_dr_role) {
 	case DWC3_GCTL_PRTCAP_HOST:
+		if (dwc->vbus_reg) {
+			ret = regulator_enable(dwc->vbus_reg);
+			if (ret)
+				dev_warn(dwc->dev, "failed to enable vbus: %d\n",
+					 ret);
+		}
 		ret = dwc3_host_init(dwc);
 		if (ret) {
 			dev_err(dwc->dev, "failed to initialize host\n");
@@ -1598,6 +1611,21 @@ static int dwc3_probe(struct platform_device *pdev)
 	dwc->regs_size	= resource_size(&dwc_res);
 
 	dwc3_get_properties(dwc);
+
+	/*
+	 * The VBUS boost supply may be described on the glue device (the
+	 * parent of the dwc3 core) so that board files can keep it next to
+	 * the PHY and role-switch configuration.
+	 */
+	dwc->vbus_reg = devm_regulator_get_optional(dev, "vbus");
+	if (IS_ERR(dwc->vbus_reg) && PTR_ERR(dwc->vbus_reg) == -ENODEV &&
+	    dev->parent)
+		dwc->vbus_reg = devm_regulator_get_optional(dev->parent, "vbus");
+	if (IS_ERR(dwc->vbus_reg)) {
+		if (PTR_ERR(dwc->vbus_reg) == -EPROBE_DEFER)
+			return -EPROBE_DEFER;
+		dwc->vbus_reg = NULL;
+	}
 
 	dwc->reset = devm_reset_control_array_get_optional_shared(dev);
 	if (IS_ERR(dwc->reset))
