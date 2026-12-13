@@ -177,9 +177,13 @@ rndis_iad_descriptor = {
 
 	.bFirstInterface =	0, /* XXX, hardcoded */
 	.bInterfaceCount = 	2,	// control + data
-	.bFunctionClass =	USB_CLASS_COMM,
-	.bFunctionSubClass =	USB_CDC_SUBCLASS_ETHERNET,
-	.bFunctionProtocol =	USB_CDC_PROTO_NONE,
+	/* Windows binds its inbox RNDIS driver on the CDC misc/RNDIS
+	 * function class (EF/04/01), matching the stock Qualcomm
+	 * composition instead of the generic ECM class.
+	 */
+	.bFunctionClass =	0xef,	/* USB_CLASS_MISC */
+	.bFunctionSubClass =	0x04,	/* USB_SUBCLASS_RNDIS */
+	.bFunctionProtocol =	0x01,	/* USB_PROTOCOL_RNDIS */
 	/* .iFunction = DYNAMIC */
 };
 
